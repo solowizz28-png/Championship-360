@@ -1,0 +1,8 @@
+{
+  "name": "championship-360",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test packages/rules/test/*.test.ts"
+  }
+}
