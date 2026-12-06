@@ -73,6 +73,7 @@ declare
   v_result jsonb;
   v_retry_result jsonb;
   v_first_result jsonb;
+  v_expected_tier integer;
   n integer;
 begin
   -- The generated world starts in setup. Activate its test season.
