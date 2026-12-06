@@ -48,9 +48,10 @@ Tables marked [M1] are built in the first milestone. Everything else is designed
 - player_season_stats [M1]: player_id, season_id, competition_season_id, appearances, minutes, goals, assists, cards.
 
 ## Competition
-- competitions [M1]: id, country_code, kind (league or cup), name, tier (1-4).
+Competition
+- - competitions [M1]: id, country_code, kind (league or cup), name, tier (1-4), group_number (positive smallint for leagues; NULL for cups). Each league group has a unique identity within its country and tier. Premier Division (tier 1) is restricted to Group 1.
 - competition_seasons [M1]: id, competition_id, season_id, status.
-- competition_entries [M1]: competition_season_id, club_id, slot.
+- competition_entries [M1]: competition_season_id, club_id, slot (1-20). Each league group accommodates a maximum of 20 clubs.
 - fixtures [M1]: id, competition_season_id, matchday, scheduled_at, home_club_id, away_club_id, status, home_goals, away_goals, seed, engine_version, ruleset_version, completed_at. CHECK home <> away. Unique (competition_season_id, matchday, home_club_id).
 - fixture_lineup_players [M1]: fixture_id, club_id, player_id, slot_index, position_code, is_starter, sub_order.
 - fixture_events [M1]: fixture_id, seq, minute, second, type, club_id, player_id, player2_id, x, y, zone, outcome. Primary key (fixture_id, seq). Partitioned by season.
