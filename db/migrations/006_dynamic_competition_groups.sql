@@ -50,7 +50,7 @@ create unique index competitions_unique_league_group
 -- prevents two clubs from occupying the same slot.
 alter table competition_entries
   add constraint competition_entries_slot_max_20
-  check (slot between 1 and 20);
+  check (slot <= 20);
 
 -- Helpful lookup index for finding all groups within a division.
 create index competitions_country_tier_groups
