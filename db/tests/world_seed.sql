@@ -111,8 +111,9 @@ begin
       raise exception 'Manager % was not allocated: %', i, v_result;
     end if;
 
-    if (v_result ->> 'tier')::integer <>
-       case when i <= 20 then 1 else 2 end then
+        v_expected_tier := case when i <= 20 then 1 else 2 end;
+
+    if (v_result ->> 'tier')::integer <> v_expected_tier then
       raise exception 'Manager % entered the wrong division: %', i, v_result;
     end if;
 
