@@ -63,4 +63,186 @@ begin
 end
 $t$;
 
+-- Manager allocation integration tests -----------------------------------
+
+do $allocation_test$
+declare
+  i integer;
+  v_profile_id uuid;
+  v_request_id uuid;
+  v_result jsonb;
+  v_retry_result jsonb;
+  v_first_result jsonb;
+  n integer;
+begin
+  -- The generated world starts in setup. Activate its test season.
+  update seasons
+  set status = 'active'
+  where country_code = 'NG'
+    and number = 1;
+
+  if not found then
+    raise exception 'Expected generated Nigeria season 1';
+  end if;
+
+  -- Create 41 deterministic test profiles.
+  insert into profiles (id, display_name)
+  select
+    ('10000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+    'Manager ' || g
+  from generate_series(1, 41) as g;
+
+  -- First 20 managers must enter Premier.
+  -- Managers 21-40 must enter Championship Group 1.
+  for i in 1..40 loop
+    v_profile_id :=
+      ('10000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid;
+
+    v_request_id :=
+      ('20000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid;
+
+    v_result := private.allocate_manager(
+      v_request_id,
+      v_profile_id,
+      'NG'
+    );
+
+    if v_result ->> 'status' <> 'allocated' then
+      raise exception 'Manager % was not allocated: %', i, v_result;
+    end if;
+
+    if (v_result ->> 'tier')::integer <>
+       case when i <= 20 then 1 else 2 end then
+      raise exception 'Manager % entered the wrong division: %', i, v_result;
+    end if;
+
+    if (v_result ->> 'groupNumber')::integer <> 1 then
+      raise exception 'Manager % should enter Group 1: %', i, v_result;
+    end if;
+
+    -- Retry the first request. It must return the original result.
+    if i = 1 then
+      v_first_result := v_result;
+
+      v_retry_result := private.allocate_manager(
+        v_request_id,
+        v_profile_id,
+        'NG'
+      );
+
+      if v_retry_result <> v_first_result then
+        raise exception 'Idempotent retry returned a different result';
+      end if;
+    end if;
+  end loop;
+
+  -- Manager 41 must request Championship Group 2.
+  v_profile_id :=
+    '10000000-0000-4000-8000-000000000041'::uuid;
+
+  v_request_id :=
+    '20000000-0000-4000-8000-000000000041'::uuid;
+
+  v_result := private.allocate_manager(
+    v_request_id,
+    v_profile_id,
+    'NG'
+  );
+
+  if v_result ->> 'status' <> 'group_required'
+     or (v_result ->> 'tier')::integer <> 2
+     or (v_result ->> 'groupNumber')::integer <> 2
+     or (v_result ->> 'requiredClubCount')::integer <> 20 then
+    raise exception 'Manager 41 should require Championship Group 2: %', v_result;
+  end if;
+
+  -- Retrying the group request must return the same response.
+  v_retry_result := private.allocate_manager(
+    v_request_id,
+    v_profile_id,
+    'NG'
+  );
+
+  if v_retry_result <> v_result then
+    raise exception 'Group-required retry returned a different result';
+  end if;
+
+  -- An already allocated manager cannot acquire a second club.
+  v_profile_id :=
+    '10000000-0000-4000-8000-000000000001'::uuid;
+
+  v_result := private.allocate_manager(
+    '30000000-0000-4000-8000-000000000001'::uuid,
+    v_profile_id,
+    'NG'
+  );
+
+  if v_result ->> 'status' <> 'already_managing' then
+    raise exception 'An existing manager should be blocked from a second club: %', v_result;
+  end if;
+
+  -- Verify the actual database records.
+  select count(*) into n
+  from club_season_control;
+
+  if n <> 40 then
+    raise exception 'Expected 40 club-season controls, got %', n;
+  end if;
+
+  select count(*) into n
+  from manager_tenures
+  where ended_at is null;
+
+  if n <> 40 then
+    raise exception 'Expected 40 open manager tenures, got %', n;
+  end if;
+
+  select count(*) into n
+  from club_control
+  where state = 'human_active'
+    and controller_profile_id is not null;
+
+  if n <> 40 then
+    raise exception 'Expected 40 human-controlled clubs, got %', n;
+  end if;
+
+  select count(*) into n
+  from audit_log
+  where action = 'manager_allocated';
+
+  if n <> 40 then
+    raise exception 'Expected 40 allocation audit records, got %', n;
+  end if;
+
+  -- Verify the division split.
+  select count(*) into n
+  from club_season_control csc
+  join competition_entries e on e.club_id = csc.club_id
+  join competition_seasons cs
+    on cs.id = e.competition_season_id
+   and cs.season_id = csc.season_id
+  join competitions c on c.id = cs.competition_id
+  where c.tier = 1;
+
+  if n <> 20 then
+    raise exception 'Expected 20 Premier managers, got %', n;
+  end if;
+
+  select count(*) into n
+  from club_season_control csc
+  join competition_entries e on e.club_id = csc.club_id
+  join competition_seasons cs
+    on cs.id = e.competition_season_id
+   and cs.season_id = csc.season_id
+  join competitions c on c.id = cs.competition_id
+  where c.tier = 2;
+
+  if n <> 20 then
+    raise exception 'Expected 20 Championship managers, got %', n;
+  end if;
+end
+$allocation_test$;
+
+select 'MANAGER ALLOCATION TESTS PASSED' as result;
+
 select 'WORLD SEED LOADED AND VERIFIED' as result;
