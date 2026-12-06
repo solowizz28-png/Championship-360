@@ -94,3 +94,11 @@ export type WorldOptions = {
   allowUnreviewed?: boolean;
   startSeason?: number;
 };
+export type GeneratedGroup = {
+  seed: string | number;
+  tier: number;
+  groupNumber: number;
+  name: string;
+  clubs: GeneratedClub[];
+  players: GeneratedPlayer[];
+};
