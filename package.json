@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
     "scripts": {
-    "test": "node --test packages/rules/test/*.test.ts packages/worldgen/test/*.test.ts"
+    "test": "node --test packages/rules/test/*.test.ts packages/worldgen/test/*.test.ts packages/competition/test/*.test.ts"
   }
 }
