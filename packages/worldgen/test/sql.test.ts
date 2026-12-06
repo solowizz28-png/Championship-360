@@ -32,8 +32,28 @@ test('every table gets the expected number of rows', () => {
   assert.equal(rowsFor('player_traits'), 1760);
   assert.equal(rowsFor('registrations'), 1760);
   const positions = rowsFor('player_positions');
-  assert.ok(positions > 1760 && positions < 1760 + 1600, `positions ${positions}`);
+  assert.ok(positions > 1760 && positions < 1760 + 1600, `positions ${positions}`); 
 });
+test('all four generated league competitions are explicitly assigned to Group 1', () => {
+  const competition = worldStatements(world, SAMPLE_DATA)
+    .find((statement) => statement.table === 'competitions');
+
+  assert.ok(competition, 'competitions SQL statement should exist');
+
+  assert.match(
+    competition.sql,
+    /insert into competitions \(id, country_code, kind, name, tier, group_number\)/,
+  );
+
+  for (const tier of [1, 2, 3, 4]) {
+    assert.match(
+      competition.sql,
+      new RegExp(`'league', '[^']+', ${tier}, 1\\)`),
+      `tier ${tier} should be assigned to Group 1`,
+    );
+  }
+});
+
 
 test('the SQL is deterministic, wrapped in one transaction, and has no stray values', () => {
   const sql = worldToSql(world, SAMPLE_DATA);
