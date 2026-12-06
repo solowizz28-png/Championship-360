@@ -104,9 +104,12 @@ test('a full Championship division sends managers to Professional', () => {
 });
 
 test('Professional can create Group 2 and Group 3', () => {
-  const groups = fillAboveAmateur();
-  groups[2] = group(2, 2, 20);
-  groups[3] = group(3, 1, 20);
+  const groups = [
+    group(1, 1, 20),
+    group(2, 1, 20),
+    group(2, 2, 20),
+    group(3, 1, 20),
+  ];
 
   assert.deepEqual(planManagerAllocation(groups), {
     status: 'create_group',
@@ -124,6 +127,8 @@ test('Professional can create Group 2 and Group 3', () => {
     requiredClubCount: 20,
   });
 });
+
+
 
 test('a full Professional division sends managers to Amateur', () => {
   const groups = fillAboveAmateur();
