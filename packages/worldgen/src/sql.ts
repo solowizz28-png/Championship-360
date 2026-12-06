@@ -65,11 +65,16 @@ export function worldStatements(world: GeneratedWorld, data: WorldData): Stateme
   out.push(...insert('name_groups', ['label', 'reviewed'],
     data.names.groups.map((g) => `(${q(g.label)}, ${g.reviewed})`), ' on conflict (label) do nothing'));
 
-  // Competitions: one league per division.
-  const compId = (tier: number): string => uuidFor(seed, 'competition', tier);
-  const compSeasonId = (tier: number): string => uuidFor(seed, 'competition-season', tier);
-  out.push(...insert('competitions', ['id', 'country_code', 'kind', 'name', 'tier'],
-    DIVISIONS.map((d) => `(${q(compId(d.tier))}, ${cc}, 'league', ${q(d.name)}, ${d.tier})`)));
+ // Competitions: Group 1 is generated for each division.
+const compId = (tier: number): string => uuidFor(seed, 'competition', tier);
+const compSeasonId = (tier: number): string => uuidFor(seed, 'competition-season', tier);
+out.push(...insert(
+  'competitions',
+  ['id', 'country_code', 'kind', 'name', 'tier', 'group_number'],
+  DIVISIONS.map((d) =>
+    `(${q(compId(d.tier))}, ${cc}, 'league', ${q(d.name)}, ${d.tier}, 1)`,
+  ),
+));
   out.push(...insert('competition_seasons', ['id', 'competition_id', 'season_id'],
     DIVISIONS.map((d) => `(${q(compSeasonId(d.tier))}, ${q(compId(d.tier))}, ${q(seasonId)})`)));
 
