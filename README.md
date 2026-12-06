@@ -1,2 +1,2 @@
 # Championship-360
-Football manager game
+Championship 360 is a browser-based football club management simulation that puts you in control of every aspect of running a football club. From squad building, player development and tactical management to transfers, matchday decisions and club operations, experience the challenges and decisions that shape a club's journey. Build your squad, develop talent, compete for success and take your club forward.
