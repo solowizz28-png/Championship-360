@@ -247,6 +247,11 @@ export function groupStatements(
   if (!Number.isInteger(context.seasonNumber) || context.seasonNumber < 1) {
     throw new Error('Season number must be a positive integer');
   }
+    if (group.startSeason !== context.seasonNumber) {
+    throw new Error(
+      `Generated group start season ${group.startSeason} does not match existing season ${context.seasonNumber}`,
+    );
+  }
 
   const country = COUNTRIES[data.country];
 
