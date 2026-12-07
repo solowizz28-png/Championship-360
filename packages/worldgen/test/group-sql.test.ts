@@ -104,4 +104,14 @@ test('additional group SQL requires a valid existing season UUID', () => {
     ),
     /valid existing season UUID/,
   );
+})
+test('additional group SQL rejects a season mismatch', () => {
+  assert.throws(
+    () => groupStatements(
+      group,
+      SAMPLE_DATA,
+      { ...context, seasonNumber: 4 },
+    ),
+    /does not match existing season/,
+  );
 });
