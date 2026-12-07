@@ -86,12 +86,12 @@ begin
     raise exception 'Expected generated Nigeria season 1';
   end if;
 
-  -- Create 41 deterministic test profiles.
-  insert into profiles (id, display_name)
-  select
-    ('10000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
-    'Manager ' || g
-  from generate_series(1, 41) as g;
+  -- Create 42 deterministic test profiles.
+insert into profiles (id, display_name)
+select
+  ('10000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+  'Manager ' || g
+from generate_series(1, 42) as g;
 
   -- First 20 managers must enter Premier.
   -- Managers 21-40 must enter Championship Group 1.
@@ -167,6 +167,35 @@ begin
 
   if v_retry_result <> v_result then
     raise exception 'Group-required retry returned a different result';
+  end if;
+  -- Manager 42 must independently request the same missing group.
+  v_profile_id :=
+    '10000000-0000-4000-8000-000000000042'::uuid;
+
+  v_request_id :=
+    '20000000-0000-4000-8000-000000000042'::uuid;
+
+  v_result := private.allocate_manager(
+    v_request_id,
+    v_profile_id,
+    'NG'
+  );
+
+  if v_result ->> 'status' <> 'group_required'
+     or (v_result ->> 'tier')::integer <> 2
+     or (v_result ->> 'groupNumber')::integer <> 2 then
+    raise exception 'Manager 42 should also require Championship Group 2: %',
+      v_result;
+  end if;
+
+  v_retry_result := private.allocate_manager(
+    v_request_id,
+    v_profile_id,
+    'NG'
+  );
+
+  if v_retry_result <> v_result then
+    raise exception 'Manager 42 group-required retry returned a different result';
   end if;
 
   -- An already allocated manager cannot acquire a second club.
