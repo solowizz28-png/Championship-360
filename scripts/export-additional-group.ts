@@ -1,7 +1,17 @@
+
 import { generateWorld } from '../packages/worldgen/src/world.ts';
 import { generateGroup } from '../packages/worldgen/src/group.ts';
 import { SAMPLE_DATA } from '../packages/worldgen/src/data/sample.ts';
-import { groupToSql, uuidFor } from '../packages/worldgen/src/sql.ts';
+import { uuidFor } from '../packages/worldgen/src/sql.ts';
+import { groupProvisioningToSql } from '../packages/worldgen/src/group-provisioning-sql.ts';
+
+const requestId = process.argv[2];
+
+if (!requestId) {
+  throw new Error(
+    'Pass the pending manager allocation request UUID as the first argument.',
+  );
+}
 
 const worldSeed = 'test-world-1';
 
@@ -22,7 +32,8 @@ const group = generateGroup(SAMPLE_DATA, {
 
 const seasonId = uuidFor(worldSeed, 'season', 1);
 
-const sql = groupToSql(group, SAMPLE_DATA, {
+const sql = groupProvisioningToSql(group, SAMPLE_DATA, {
+  requestId,
   seasonId,
   seasonNumber: 1,
 });
