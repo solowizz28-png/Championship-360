@@ -149,6 +149,59 @@ begin
   if n <> 1 then
     raise exception 'Expected Manager 41 to control one Group 2 club, got %', n;
   end if;
+  -- Manager 42 completes the same group provisioning handoff.
+  v_request_id :=
+    '20000000-0000-4000-8000-000000000042'::uuid;
+
+  v_profile_id :=
+    '10000000-0000-4000-8000-000000000042'::uuid;
+
+  v_result := private.complete_group_provisioning(v_request_id);
+
+  if v_result ->> 'status' <> 'group_provisioned'
+     or (v_result ->> 'tier')::integer <> 2
+     or (v_result ->> 'groupNumber')::integer <> 2 then
+    raise exception 'Manager 42 provisioning did not complete: %', v_result;
+  end if;
+
+  v_result := private.allocate_manager(
+    v_request_id,
+    v_profile_id,
+    'NG'
+  );
+
+  if v_result ->> 'status' <> 'allocated'
+     or (v_result ->> 'tier')::integer <> 2
+     or (v_result ->> 'groupNumber')::integer <> 2 then
+    raise exception 'Manager 42 was not allocated to Championship Group 2: %',
+      v_result;
+  end if;
+
+  v_retry_result := private.allocate_manager(
+    v_request_id,
+    v_profile_id,
+    'NG'
+  );
+
+  if v_retry_result <> v_result then
+    raise exception 'Manager 42 allocation retry returned a different result';
+  end if;
+
+  select count(*)
+    into n
+  from club_season_control csc
+  join competition_entries e on e.club_id = csc.club_id
+  join competition_seasons cs
+    on cs.id = e.competition_season_id
+   and cs.season_id = csc.season_id
+  join competitions c on c.id = cs.competition_id
+  where csc.human_profile_id = v_profile_id
+    and c.tier = 2
+    and c.group_number = 2;
+
+  if n <> 1 then
+    raise exception 'Expected Manager 42 to control one Group 2 club, got %', n;
+  end if;
 
   raise notice 'GROUP PROVISIONING AND MANAGER ALLOCATION TESTS PASSED';
 end
