@@ -70,7 +70,9 @@ export function generateGroup(
   if (!Number.isInteger(groupNumber) || groupNumber < 1) {
     throw new Error('Group number must be a positive integer');
   }
-
+  if (!Number.isInteger(startSeason) || startSeason < 1) {
+    throw new Error('Start season must be a positive integer');
+  }
   if (data.localities.length < 20) {
     throw new Error(`Need at least 20 localities, got ${data.localities.length}`);
   }
@@ -213,6 +215,7 @@ export function generateGroup(
     seed,
     tier,
     groupNumber,
+    startSeason,
     name: `Group ${groupNumber}`,
     clubs,
     players,
