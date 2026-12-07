@@ -14,6 +14,7 @@ const group = generateGroup(SAMPLE_DATA, {
   seed: 'group-sql-test',
   tier: 3,
   groupNumber: 2,
+  startSeason: 3, 
   allowUnreviewed: true,
 });
 
