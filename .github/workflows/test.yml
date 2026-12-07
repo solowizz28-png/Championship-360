@@ -57,11 +57,21 @@ jobs:
           node scripts/export-world.ts test-world-1 > /tmp/world.sql
                     psql -v ON_ERROR_STOP=1 -d world_seed -f /tmp/world.sql
           psql -v ON_ERROR_STOP=1 -d world_seed -f db/tests/world_seed.sql
-      - name: Generate and load an additional competition group
+      
+      - name: Generate and concurrently provision the same competition group
         run: |
-          node scripts/export-additional-group.ts > /tmp/additional-group.sql
-          psql -v ON_ERROR_STOP=1 -d world_seed -f /tmp/additional-group.sql
+          node scripts/export-additional-group.ts 20000000-0000-4000-8000-000000000041 > /tmp/additional-group-41.sql
+          node scripts/export-additional-group.ts 20000000-0000-4000-8000-000000000042 > /tmp/additional-group-42.sql
 
-      - name: Verify additional competition group
+          psql -v ON_ERROR_STOP=1 -d world_seed -f /tmp/additional-group-41.sql &
+          pid_41=$!
+
+          psql -v ON_ERROR_STOP=1 -d world_seed -f /tmp/additional-group-42.sql &
+          pid_42=$!
+
+          wait "$pid_41"
+          wait "$pid_42"
+
+      - name: Verify concurrent group provisioning and manager allocation
         run: |
           psql -v ON_ERROR_STOP=1 -d world_seed -f db/tests/additional_group.sql
