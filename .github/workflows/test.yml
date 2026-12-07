@@ -55,9 +55,9 @@ jobs:
             psql -v ON_ERROR_STOP=1 -d world_seed -f "$f"
           done
           node scripts/export-world.ts test-world-1 > /tmp/world.sql
-          psql -v ON_ERROR_STOP=1 -d world_seed -f /tmp/world.sql
+                    psql -v ON_ERROR_STOP=1 -d world_seed -f /tmp/world.sql
           psql -v ON_ERROR_STOP=1 -d world_seed -f db/tests/world_seed.sql
-                - name: Generate and load an additional competition group
+      - name: Generate and load an additional competition group
         run: |
           node scripts/export-additional-group.ts > /tmp/additional-group.sql
           psql -v ON_ERROR_STOP=1 -d world_seed -f /tmp/additional-group.sql
