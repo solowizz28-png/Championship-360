@@ -1,0 +1,25 @@
+
+name: Supabase Connection Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check-connection:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PGCONNECT_TIMEOUT: 15
+
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Verify Supabase database connection
+        run: |
+          psql "$SUPABASE_DB_URL" \
+            -X \
+            -v ON_ERROR_STOP=1 \
+            -c "SELECT current_database() AS database, current_user AS connected_role, now() AS checked_at;"
