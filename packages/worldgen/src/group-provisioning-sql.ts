@@ -55,7 +55,7 @@ export function groupProvisioningToSql(
     `  if v_should_insert then\n` +
     `${body}\n` +
     `  end if;\n` +
-    `end\n` +
+    `end;\n` +
     `$group_provisioning$;\n\n` +
     `commit;\n`
   );
