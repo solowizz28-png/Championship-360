@@ -1,15 +1,5 @@
 
 -- Migration 011: serialize concurrent competition group insertion.
---
--- The generated group SQL must call this function inside the same
--- transaction as its INSERT statements.
---
--- The function acquires the same request and country advisory locks
--- used by manager allocation and group provisioning completion.
---
--- Returns:
---   true  - the requested group does not exist; inserts may proceed.
---   false - the group already exists and has been validated; skip inserts.
 
 create schema if not exists private;
 revoke all on schema private from public;
@@ -28,6 +18,7 @@ set search_path = pg_catalog
 as $$
 declare
   v_request record;
+  v_request_country_code text;
   v_season_id uuid;
   v_competition_id uuid;
   v_competition_season_id uuid;
@@ -48,9 +39,9 @@ begin
     raise exception 'Invalid division tier or group number.';
   end if;
 
-  -- Read the request country before acquiring advisory locks.
+  -- Read the request country into a scalar variable.
   select r.country_code
-    into v_request.country_code
+    into v_request_country_code
   from public.manager_allocation_requests r
   where r.request_id = p_request_id;
 
@@ -58,13 +49,11 @@ begin
     raise exception 'Pending manager allocation request does not exist.';
   end if;
 
-  if v_request.country_code <> p_country_code then
+  if v_request_country_code is distinct from p_country_code then
     raise exception 'Provisioning country does not match allocation request.';
   end if;
 
-  -- Use the same lock order as manager allocation:
-  -- 1. Request lock
-  -- 2. Country lock
+  -- Acquire locks in the same order as manager allocation.
   perform pg_advisory_xact_lock(
     hashtextextended('manager-request:' || p_request_id::text, 0)
   );
@@ -73,7 +62,7 @@ begin
     hashtextextended('manager-country:' || p_country_code, 0)
   );
 
-  -- Re-read and lock the request after acquiring both advisory locks.
+  -- Re-read and lock the request.
   select r.*
     into v_request
   from public.manager_allocation_requests r
@@ -84,16 +73,14 @@ begin
     raise exception 'Pending manager allocation request does not exist.';
   end if;
 
-  if v_request.country_code <> p_country_code then
+  if v_request.country_code is distinct from p_country_code then
     raise exception 'Allocation request country changed unexpectedly.';
   end if;
 
-  -- Confirm that this request is actually waiting for a new group.
   if (v_request.result ->> 'status') is distinct from 'group_required' then
     raise exception 'Manager allocation request is not awaiting group provisioning.';
   end if;
 
-  -- Confirm that the requested group matches the saved allocation request.
   if (v_request.result ->> 'tier')::integer is distinct from p_tier
      or (v_request.result ->> 'groupNumber')::integer is distinct from p_group_number
      or (v_request.result ->> 'requiredClubCount')::integer is distinct from 20 then
@@ -116,8 +103,7 @@ begin
     raise exception 'Provisioning season does not match the active season.';
   end if;
 
-  -- Check whether another provisioning transaction has already
-  -- created this group.
+  -- Check whether another transaction already created this group.
   select c.id
     into v_competition_id
   from public.competitions c
@@ -127,7 +113,6 @@ begin
     and c.group_number = p_group_number;
 
   if found then
-    -- The group must belong to the active season.
     select cs.id
       into v_competition_season_id
     from public.competition_seasons cs
@@ -158,12 +143,11 @@ begin
         v_player_count;
     end if;
 
-    -- Another transaction has already completed this group.
-    -- The caller must skip all group INSERT statements.
+    -- A previous transaction completed this group.
     return false;
   end if;
 
-  -- Confirm that this is the next group in the requested division.
+  -- Require the next sequential group number.
   select coalesce(max(c.group_number), 0) + 1
     into v_next_group_number
   from public.competitions c
@@ -178,13 +162,12 @@ begin
       v_next_group_number;
   end if;
 
-  -- Enforce the division group limits.
+  -- Enforce division group limits.
   if p_tier = 2 then
     v_maximum_groups := 2;
   elsif p_tier = 3 then
     v_maximum_groups := 3;
   else
-    -- Amateur Division has no fixed group limit.
     v_maximum_groups := null;
   end if;
 
@@ -193,8 +176,7 @@ begin
     raise exception 'Requested division has reached its maximum group limit.';
   end if;
 
-  -- The caller may now insert the group within this same transaction.
-  -- Advisory locks remain held until that transaction commits or rolls back.
+  -- The caller may now insert the group in this transaction.
   return true;
 end;
 $$;
