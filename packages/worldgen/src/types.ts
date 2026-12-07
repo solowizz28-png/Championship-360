@@ -98,6 +98,7 @@ export type GeneratedGroup = {
   seed: string | number;
   tier: number;
   groupNumber: number;
+  startSeason: number;
   name: string;
   clubs: GeneratedClub[];
   players: GeneratedPlayer[];
