@@ -1,6 +1,5 @@
 
-import { groupStatements } from './sql.ts';
-import type { GroupSqlContext } from './sql.ts';
+import { groupStatements, type GroupSqlContext } from './sql.ts';
 import type { GeneratedGroup, WorldData } from './types.ts';
 
 export type GroupProvisioningSqlContext = GroupSqlContext & {
@@ -10,9 +9,8 @@ export type GroupProvisioningSqlContext = GroupSqlContext & {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function quote(value: string): string {
-  return `'${value.replace(/'/g, "''")}'`;
-}
+const quote = (value: string): string =>
+  `'${value.replace(/'/g, "''")}'`;
 
 export function groupProvisioningToSql(
   group: GeneratedGroup,
@@ -20,16 +18,12 @@ export function groupProvisioningToSql(
   context: GroupProvisioningSqlContext,
 ): string {
   if (!UUID_PATTERN.test(context.requestId)) {
-    throw new Error('A valid allocation request UUID is required');
+    throw new Error('A valid provisioning request UUID is required');
   }
 
-  const statements = groupStatements(group, data, context);
-  const body = statements
+  const statements = groupStatements(group, data, context)
     .map((statement) => statement.sql)
-    .join('\n\n')
-    .split('\n')
-    .map((line) => `    ${line}`)
-    .join('\n');
+    .join('\n\n');
 
   const lockCall =
     `private.begin_group_provisioning(` +
@@ -43,9 +37,9 @@ export function groupProvisioningToSql(
     ')';
 
   return (
-    `-- Concurrency-safe provisioning for tier ${group.tier}, ` +
+    `-- Concurrent-safe provisioning for tier ${group.tier}, ` +
     `group ${group.groupNumber}.\n` +
-    `-- The country lock is held until this transaction commits.\n` +
+    `-- Generated group inserts run only when the database lock permits them.\n` +
     `begin;\n\n` +
     `do $group_provisioning$\n` +
     `declare\n` +
@@ -53,7 +47,11 @@ export function groupProvisioningToSql(
     `begin\n` +
     `  v_should_insert := ${lockCall};\n\n` +
     `  if v_should_insert then\n` +
-    `${body}\n` +
+    statements
+      .split('\n')
+      .map((line) => `    ${line}`)
+      .join('\n') +
+    `\n` +
     `  end if;\n` +
     `end;\n` +
     `$group_provisioning$;\n\n` +
