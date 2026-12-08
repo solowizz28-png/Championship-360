@@ -1,16 +1,19 @@
-
 /**
- * C360 Lifecycle Calibration Cohort Generator — v0.1.
+ * C360 Lifecycle Calibration Cohort Generator — v0.2.
  *
- * Creates a deterministic, representative player cohort for
- * multi-season ageing and retirement calibration.
+ * Creates a deterministic player cohort for multi-season
+ * ageing and retirement calibration.
  *
  * Uses the existing world-generation group generator so that
  * club strength, player ages, positions and skills follow the
  * same generation rules as the game world.
  *
- * The two lifecycle traits are generated separately, using
- * independent deterministic random streams.
+ * Hidden lifecycle traits and synthetic health inputs are
+ * generated independently, using deterministic random streams.
+ *
+ * Physical condition and injury burden are broad calibration
+ * test inputs. They are not claims about the real distribution
+ * of fitness or injury history in the finished game.
  *
  * This module is calibration-only. It does not modify live
  * world generation, database records or production rules.
@@ -47,6 +50,9 @@ export type LifecycleCalibrationPlayer =
     tier: LifecycleCalibrationTier;
     clubKey: string;
     startingSkillIndex: number;
+
+    physicalCondition: number;
+    injuryBurden: number;
   };
 
 export type LifecycleCalibrationInput = {
@@ -123,6 +129,14 @@ function assertInput(
  * - ageing resilience: 1–10
  * - retirement tendency: 1–10
  *
+ * Synthetic health inputs are also generated independently:
+ * - physical condition: 0–100
+ * - injury burden: 0–1
+ *
+ * The health inputs deliberately cover the full supported
+ * ranges for sensitivity testing. They are not production
+ * population assumptions.
+ *
  * Repeating the same seed and initial season produces
  * exactly the same cohort.
  */
@@ -179,6 +193,20 @@ export function generateLifecycleCalibrationCohort(
         generated.key,
       );
 
+      const physicalConditionRng = rngFor(
+        input.seed,
+        'lifecycle-health',
+        'physical-condition',
+        generated.key,
+      );
+
+      const injuryBurdenRng = rngFor(
+        input.seed,
+        'lifecycle-health',
+        'injury-burden',
+        generated.key,
+      );
+
       const age = initialSeason - generated.birthSeason;
 
       const player: LifecycleCalibrationPlayer = {
@@ -190,6 +218,11 @@ export function generateLifecycleCalibrationCohort(
 
         ageingResilience: ageingResilienceRng.int(1, 10),
         retirementTendency: retirementTendencyRng.int(1, 10),
+
+        physicalCondition: physicalConditionRng.int(0, 100),
+
+        injuryBurden:
+          injuryBurdenRng.int(0, 1000) / 1000,
 
         tier,
         clubKey: generated.clubKey,
