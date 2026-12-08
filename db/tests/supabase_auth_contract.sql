@@ -266,6 +266,7 @@ $$;
 reset role;
 
 -- Unauthenticated calls must not pass the identity check.
+select set_config('request.jwt.claim.sub', '', false);
 do $$
 begin
   begin
