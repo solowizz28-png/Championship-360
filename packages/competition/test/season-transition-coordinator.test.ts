@@ -135,13 +135,15 @@ test('a step failure stops later steps and prevents completion', async () => {
   );
 
   assert.deepEqual(calls, [
+    'load:NG',
+    'begin:season-2026',
     'finalise_competition',
     'promotion_relegation',
     'player_lifecycle',
   ]);
 
   assert.equal(
-    calls.includes('complete'),
+    calls.includes('complete:season-2026'),
     false,
   );
 });
