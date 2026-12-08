@@ -1,6 +1,6 @@
 
 /**
- * C360 Lifecycle Calibration Scenario Runner — v0.1.
+ * C360 Lifecycle Calibration Scenario Runner — v0.2.
  *
  * Runs multiple candidate ageing and retirement rulesets against
  * the same deterministic calibration cohort.
@@ -11,6 +11,9 @@
  * - Outcomes by starting age band.
  * - Outcomes by primary playing position.
  * - Outcomes for goalkeepers and outfield players.
+ * - Outcomes by physical-condition band.
+ * - Outcomes by injury-burden band.
+ * - Outcomes by combined health profile.
  * - Retirement-age distribution.
  * - Season-by-season retirement totals.
  *
@@ -35,7 +38,6 @@ import type {
 import type {
   LifecycleCalibrationCohort,
   LifecycleCalibrationPlayer,
-  LifecycleCalibrationTier,
 } from './lifecycle-calibration-cohort.ts';
 
 import {
@@ -110,6 +112,10 @@ export type LifecycleCalibrationScenarioResult = {
   byStartingAgeBand: LifecycleCalibrationGroup[];
   byPrimaryPosition: LifecycleCalibrationGroup[];
   byRoleGroup: LifecycleCalibrationGroup[];
+
+  byPhysicalConditionBand: LifecycleCalibrationGroup[];
+  byInjuryBurdenBand: LifecycleCalibrationGroup[];
+  byCombinedHealthProfile: LifecycleCalibrationGroup[];
 
   retirementAgeDistribution: LifecycleRetirementAgeBand[];
   seasonSummaries: LifecycleSeasonSummary[];
@@ -205,6 +211,30 @@ function ageBandFor(age: number): string {
   }
 
   return band.label;
+}
+
+function physicalConditionBandFor(
+  condition: number | undefined,
+): string {
+  if (condition === undefined) return 'unspecified';
+
+  if (condition <= 24) return '0-24';
+  if (condition <= 49) return '25-49';
+  if (condition <= 74) return '50-74';
+
+  return '75-100';
+}
+
+function injuryBurdenBandFor(
+  burden: number | undefined,
+): string {
+  if (burden === undefined) return 'unspecified';
+
+  if (burden < 0.25) return '0.000-0.249';
+  if (burden < 0.5) return '0.250-0.499';
+  if (burden < 0.75) return '0.500-0.749';
+
+  return '0.750-1.000';
 }
 
 function average(values: readonly number[]): number {
@@ -433,6 +463,33 @@ function runScenario(
     byRoleGroup: groupedMetrics(
       players,
       (player) => player.roleGroup,
+      finalPlayersById,
+      retirementAgesById,
+    ),
+
+    byPhysicalConditionBand: groupedMetrics(
+      players,
+      (player) => physicalConditionBandFor(
+        player.physicalCondition,
+      ),
+      finalPlayersById,
+      retirementAgesById,
+    ),
+
+    byInjuryBurdenBand: groupedMetrics(
+      players,
+      (player) => injuryBurdenBandFor(
+        player.injuryBurden,
+      ),
+      finalPlayersById,
+      retirementAgesById,
+    ),
+
+    byCombinedHealthProfile: groupedMetrics(
+      players,
+      (player) =>
+        `condition:${physicalConditionBandFor(player.physicalCondition)}` +
+        `|injury:${injuryBurdenBandFor(player.injuryBurden)}`,
       finalPlayersById,
       retirementAgesById,
     ),
