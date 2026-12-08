@@ -59,6 +59,9 @@ jobs:
       - name: Run player lifecycle database tests
         run: psql -v ON_ERROR_STOP=1 -f db/tests/player_lifecycle.sql
 
+      - name: Run season transition start database tests
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/season_transition_start.sql
+
       - name: Run integrity tests
         run: psql -v ON_ERROR_STOP=1 -f db/tests/integrity.sql
 
