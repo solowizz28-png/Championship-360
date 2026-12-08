@@ -253,7 +253,7 @@ test('final retirement probability cannot exceed one', () => {
       injuryBurden: 1,
     }),
     21,
-    makeRules(),
+          makeRules({ injuryBurdenMultiplier: 2 }),
   );
 
   assert.equal(result.finalProbability, 1);
