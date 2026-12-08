@@ -2,7 +2,7 @@
   "name": "championship-360",
   "private": true,
   "type": "module",
-    "scripts": {
-    "test": "node --test packages/rules/test/*.test.ts packages/worldgen/test/*.test.ts packages/competition/test/*.test.ts"
+  "scripts": {
+    "test": "node --test packages/rules/test/*.test.ts packages/worldgen/test/*.test.ts packages/competition/test/*.test.ts packages/development/test/*.test.ts"
   }
 }
