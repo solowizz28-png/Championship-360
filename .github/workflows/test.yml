@@ -56,6 +56,9 @@ jobs:
       - name: Run base constraint tests
         run: psql -v ON_ERROR_STOP=1 -f db/tests/constraints.sql
 
+      - name: Run player lifecycle database tests
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/player_lifecycle.sql
+
       - name: Run integrity tests
         run: psql -v ON_ERROR_STOP=1 -f db/tests/integrity.sql
 
@@ -163,3 +166,4 @@ jobs:
       - name: Test authentication, manager identity and club renaming
         run: |
           psql -v ON_ERROR_STOP=1 -f db/tests/supabase_auth_contract.sql
+
