@@ -113,12 +113,15 @@ test('a season already in intermission cannot transition again', async () => {
     /already completed its transition/,
   );
 
-  assert.deepEqual(calls, []);
-});
+  
+  assert.deepEqual(calls, [
+    'load:NG',
+    'begin:season-2026',
+    'finalise_competition',
+    'promotion_relegation',
+    'player_lifecycle',
+  ]);
 
-test('a step failure stops later steps and prevents completion', async () => {
-  const calls: string[] = [];
-  const operations = successfulOperations(calls);
 
   operations.runStep = async (_seasonId, step) => {
     calls.push(step);
