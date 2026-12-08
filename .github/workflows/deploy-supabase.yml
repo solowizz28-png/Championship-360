@@ -1,0 +1,138 @@
+
+name: Deploy Supabase Database
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: c360-supabase-migrations
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Verify database connection
+        run: |
+          test -n "$SUPABASE_DB_URL"
+          psql "$SUPABASE_DB_URL" \
+            -X \
+            -v ON_ERROR_STOP=1 \
+            -c "SELECT current_database(), current_user;"
+
+      - name: Create migration history
+        run: |
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE IF NOT EXISTS public.c360_migration_history (
+            migration_name text PRIMARY KEY,
+            checksum text NOT NULL,
+            applied_at timestamptz NOT NULL DEFAULT now()
+          );
+
+          REVOKE ALL ON public.c360_migration_history FROM PUBLIC;
+
+          DO $$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+              EXECUTE 'REVOKE ALL ON public.c360_migration_history FROM anon';
+            END IF;
+
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+              EXECUTE 'REVOKE ALL ON public.c360_migration_history FROM authenticated';
+            END IF;
+
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+              EXECUTE 'REVOKE ALL ON public.c360_migration_history FROM service_role';
+            END IF;
+          END
+          $$;
+          SQL
+
+      - name: Apply pending migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for file in db/migrations/*.sql; do
+            name="$(basename "$file")"
+            checksum="$(sha256sum "$file" | cut -d ' ' -f 1)"
+
+            existing="$(
+              psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 \
+                -c "SELECT checksum
+                    FROM public.c360_migration_history
+                    WHERE migration_name = '$name';"
+            )"
+
+            if [[ -n "$existing" ]]; then
+              if [[ "$existing" != "$checksum" ]]; then
+                echo "ERROR: Applied migration has changed: $name"
+                exit 1
+              fi
+
+              echo "Already applied: $name"
+              continue
+            fi
+
+            echo "Applying: $name"
+
+            temp_file="$(mktemp)"
+            trap 'rm -f "$temp_file"' EXIT
+
+            cat "$file" > "$temp_file"
+
+            printf "\nINSERT INTO public.c360_migration_history (migration_name, checksum) VALUES ('%s', '%s');\nCOMMIT;\n" \
+              "$name" "$checksum" >> "$temp_file"
+
+            {
+              printf 'BEGIN;\n'
+              cat "$temp_file"
+            } > "${temp_file}.transaction"
+
+            psql "$SUPABASE_DB_URL" \
+              -X \
+              -v ON_ERROR_STOP=1 \
+              -f "${temp_file}.transaction"
+
+            rm -f "$temp_file" "${temp_file}.transaction"
+            trap - EXIT
+
+            echo "Successfully applied: $name"
+          done
+
+      - name: Verify deployment
+        run: |
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT count(*) AS applied_migrations
+          FROM public.c360_migration_history;
+
+          SELECT
+            EXISTS (
+              SELECT 1
+              FROM pg_constraint
+              WHERE conname = 'profiles_id_auth_users_fkey'
+            ) AS auth_profile_link_exists;
+
+          SELECT
+            EXISTS (
+              SELECT 1
+              FROM pg_trigger
+              WHERE tgname = 'on_auth_user_created'
+                AND NOT tgisinternal
+            ) AS signup_trigger_exists;
+          SQL
