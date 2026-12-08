@@ -135,6 +135,78 @@ test('generates both hidden lifecycle traits within the 1–10 range', () => {
   }
 });
 
+test('generates physical condition within the 0–100 range', () => {
+  const cohort = generateLifecycleCalibrationCohort({
+    seed: SEED,
+  });
+
+  for (const player of cohort.players) {
+    assert.ok(
+      Number.isInteger(player.physicalCondition),
+      `${player.id} has a non-integer physical condition`,
+    );
+
+    assert.ok(
+      player.physicalCondition >= 0 &&
+      player.physicalCondition <= 100,
+      `${player.id} has physical condition outside 0–100`,
+    );
+  }
+});
+
+test('generates injury burden within the 0–1 range', () => {
+  const cohort = generateLifecycleCalibrationCohort({
+    seed: SEED,
+  });
+
+  for (const player of cohort.players) {
+    assert.ok(
+      Number.isFinite(player.injuryBurden),
+      `${player.id} has an invalid injury burden`,
+    );
+
+    assert.ok(
+      player.injuryBurden >= 0 &&
+      player.injuryBurden <= 1,
+      `${player.id} has injury burden outside 0–1`,
+    );
+
+    assert.equal(
+      Math.round(player.injuryBurden * 1000),
+      player.injuryBurden * 1000,
+      `${player.id} injury burden should use thousandth increments`,
+    );
+  }
+});
+
+test('health inputs vary across the generated player population', () => {
+  const cohort = generateLifecycleCalibrationCohort({
+    seed: SEED,
+  });
+
+  const physicalConditions = new Set(
+    cohort.players.map(
+      (player) => player.physicalCondition,
+    ),
+  );
+
+  const injuryBurdens = new Set(
+    cohort.players.map(
+      (player) => player.injuryBurden,
+    ),
+  );
+
+  assert.ok(
+    physicalConditions.size > 1,
+    'physical condition should vary between players',
+  );
+
+  assert.ok(
+    injuryBurdens.size > 1,
+    'injury burden should vary between players',
+  );
+});
+
 test('generates unique player IDs across all four tiers', () => {
   const cohort = generateLifecycleCalibrationCohort({
     seed: SEED,
@@ -197,7 +269,7 @@ test('different seeds produce different calibration cohorts', () => {
   assert.notDeepEqual(first.players, second.players);
 });
 
-test('changing the initial season preserves generated player ages', () => {
+test('changing the initial season preserves generated player ages and traits', () => {
   const first = generateLifecycleCalibrationCohort({
     seed: SEED,
     initialSeason: 10,
@@ -211,19 +283,32 @@ test('changing the initial season preserves generated player ages', () => {
   assert.equal(first.totalPlayers, second.totalPlayers);
 
   for (let index = 0; index < first.players.length; index++) {
+    const firstPlayer = first.players[index];
+    const secondPlayer = second.players[index];
+
     assert.equal(
-      first.players[index].age,
-      second.players[index].age,
+      firstPlayer.age,
+      secondPlayer.age,
     );
 
     assert.equal(
-      first.players[index].ageingResilience,
-      second.players[index].ageingResilience,
+      firstPlayer.ageingResilience,
+      secondPlayer.ageingResilience,
     );
 
     assert.equal(
-      first.players[index].retirementTendency,
-      second.players[index].retirementTendency,
+      firstPlayer.retirementTendency,
+      secondPlayer.retirementTendency,
+    );
+
+    assert.equal(
+      firstPlayer.physicalCondition,
+      secondPlayer.physicalCondition,
+    );
+
+    assert.equal(
+      firstPlayer.injuryBurden,
+      secondPlayer.injuryBurden,
     );
   }
 });
