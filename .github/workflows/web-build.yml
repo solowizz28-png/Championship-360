@@ -1,0 +1,25 @@
+
+name: Web Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  web-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Championship 360 web app
+        run: npm run build
