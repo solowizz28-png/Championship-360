@@ -87,8 +87,25 @@ comment on column public.player_lifecycle_events.details is
 -- 4. Restrict direct access to lifecycle records
 -- ------------------------------------------------------------
 
+-- PUBLIC exists in every PostgreSQL database.
 revoke all on public.player_skill_ageing
-  from public, anon, authenticated;
+  from public;
 
 revoke all on public.player_lifecycle_events
-  from public, anon, authenticated;
+  from public;
+
+-- Supabase roles may not exist in the standalone PostgreSQL
+-- test environment. Revoke their access when they are present.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'revoke all on public.player_skill_ageing from anon';
+    execute 'revoke all on public.player_lifecycle_events from anon';
+  end if;
+
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    execute 'revoke all on public.player_skill_ageing from authenticated';
+    execute 'revoke all on public.player_lifecycle_events from authenticated';
+  end if;
+end;
+$$;
