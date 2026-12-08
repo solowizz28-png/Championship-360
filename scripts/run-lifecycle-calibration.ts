@@ -1,6 +1,6 @@
 
 /**
- * C360 Lifecycle Calibration Experiment — v0.1.
+ * C360 Lifecycle Calibration Experiment — v0.2.
  *
  * Runs all nine provisional ageing/retirement combinations
  * across five deterministic player cohorts for twenty seasons.
@@ -45,7 +45,7 @@ const result = runLifecycleCalibrationExperiment({
 
 const report = {
   experiment: 'C360 Player Lifecycle Calibration',
-  reportVersion: 'v0.1',
+  reportVersion: 'v0.2',
 
   classification: 'experimental-not-production-rules',
 
@@ -88,6 +88,15 @@ const report = {
       byStartingAgeBand: scenario.byStartingAgeBand,
       byPrimaryPosition: scenario.byPrimaryPosition,
       byRoleGroup: scenario.byRoleGroup,
+
+      byPhysicalConditionBand:
+        scenario.byPhysicalConditionBand,
+
+      byInjuryBurdenBand:
+        scenario.byInjuryBurdenBand,
+
+      byCombinedHealthProfile:
+        scenario.byCombinedHealthProfile,
 
       retirementAgeDistribution:
         scenario.retirementAgeDistribution,
