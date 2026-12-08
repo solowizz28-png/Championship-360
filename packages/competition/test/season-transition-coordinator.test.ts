@@ -1,4 +1,5 @@
 
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -113,15 +114,12 @@ test('a season already in intermission cannot transition again', async () => {
     /already completed its transition/,
   );
 
-  
-  assert.deepEqual(calls, [
-    'load:NG',
-    'begin:season-2026',
-    'finalise_competition',
-    'promotion_relegation',
-    'player_lifecycle',
-  ]);
+  assert.deepEqual(calls, []);
+});
 
+test('a step failure stops later steps and prevents completion', async () => {
+  const calls: string[] = [];
+  const operations = successfulOperations(calls);
 
   operations.runStep = async (_seasonId, step) => {
     calls.push(step);
@@ -141,6 +139,11 @@ test('a season already in intermission cannot transition again', async () => {
     'promotion_relegation',
     'player_lifecycle',
   ]);
+
+  assert.equal(
+    calls.includes('complete'),
+    false,
+  );
 });
 
 test('a failed transition can be retried without applying completed steps twice', async () => {
