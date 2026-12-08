@@ -6,17 +6,28 @@
 \set ON_ERROR_STOP on
 \pset tuples_only on
 
--- Helper: verify that a statement fails.
-create function pg_temp.expect_error(
+-- Helper: verify that a statement fails with the expected SQLSTATE.
+create function pg_temp.expect_sqlstate(
   stmt text,
-  label text
+  label text,
+  expected_state text
 ) returns void
 language plpgsql as $f$
+declare
+  actual_state text;
 begin
   begin
     execute stmt;
   exception when others then
-    return;
+    get stacked diagnostics actual_state = returned_sqlstate;
+
+    if actual_state = expected_state then
+      return;
+    end if;
+
+    raise exception
+      'WRONG ERROR for "%": expected SQLSTATE %, received %',
+      label, expected_state, actual_state;
   end;
 
   raise exception 'EXPECTED AN ERROR BUT NONE HAPPENED: %', label;
@@ -28,15 +39,22 @@ $f$;
 -- 1. Test fixtures
 -- ------------------------------------------------------------
 
+-- Each season uses its own country because the game permits
+-- only one running season per country.
+
 insert into countries (code, name, timezone)
-values ('ST', 'Season Transition Test Country', 'Africa/Lagos');
+values
+  ('ST', 'Season Transition Test Country', 'Africa/Lagos'),
+  ('SU', 'Season Transition Setup Test Country', 'Africa/Lagos'),
+  ('SV', 'Season Transition Intermission Test Country', 'Africa/Lagos'),
+  ('SW', 'Season Transition Resume Test Country', 'Africa/Lagos');
 
 insert into seasons (id, country_code, number, status)
 values
   ('15000000-0000-4000-8000-000000000001', 'ST', 1, 'active'),
-  ('15000000-0000-4000-8000-000000000002', 'ST', 2, 'setup'),
-  ('15000000-0000-4000-8000-000000000003', 'ST', 3, 'intermission'),
-  ('15000000-0000-4000-8000-000000000004', 'ST', 4, 'transition');
+  ('15000000-0000-4000-8000-000000000002', 'SU', 1, 'setup'),
+  ('15000000-0000-4000-8000-000000000003', 'SV', 1, 'intermission'),
+  ('15000000-0000-4000-8000-000000000004', 'SW', 1, 'transition');
 
 
 -- ------------------------------------------------------------
@@ -100,16 +118,18 @@ declare
     'prepare_allocation_pool',
     'generate_next_season_fixtures'
   ];
+  v_expected_sorted text[];
 begin
   select array_agg(step order by step)
   into v_actual
   from season_transition_steps
   where season_id = '15000000-0000-4000-8000-000000000001';
 
-  if v_actual is distinct from (
-    select array_agg(step order by step)
-    from unnest(v_expected) as step
-  ) then
+  select array_agg(step_name order by step_name)
+  into v_expected_sorted
+  from unnest(v_expected) as expected_steps(step_name);
+
+  if v_actual is distinct from v_expected_sorted then
     raise exception 'The transition step names do not match the approved list.';
   end if;
 end;
@@ -175,30 +195,34 @@ $$;
 -- 5. Reject invalid season states
 -- ------------------------------------------------------------
 
-select pg_temp.expect_error(
+select pg_temp.expect_sqlstate(
   $$select private.begin_season_transition(
     '15000000-0000-4000-8000-000000000002'
   )$$,
-  'season in setup cannot transition'
+  'season in setup cannot transition',
+  'P0001'
 );
 
-select pg_temp.expect_error(
+select pg_temp.expect_sqlstate(
   $$select private.begin_season_transition(
     '15000000-0000-4000-8000-000000000003'
   )$$,
-  'season in intermission cannot transition again'
+  'season in intermission cannot transition again',
+  'P0001'
 );
 
-select pg_temp.expect_error(
+select pg_temp.expect_sqlstate(
   $$select private.begin_season_transition(
     '15000000-0000-4000-8000-000000000099'
   )$$,
-  'unknown season cannot transition'
+  'unknown season cannot transition',
+  'P0001'
 );
 
-select pg_temp.expect_error(
+select pg_temp.expect_sqlstate(
   $$select private.begin_season_transition(null)$$,
-  'null season identifier'
+  'null season identifier',
+  'P0001'
 );
 
 
@@ -256,11 +280,12 @@ values (
   'pending'
 );
 
-select pg_temp.expect_error(
+select pg_temp.expect_sqlstate(
   $$select private.begin_season_transition(
     '15000000-0000-4000-8000-000000000004'
   )$$,
-  'unexpected transition step must be rejected'
+  'unexpected transition step must be rejected',
+  'P0001'
 );
 
 do $$
@@ -289,3 +314,4 @@ $$;
 -- ------------------------------------------------------------
 
 select 'SEASON TRANSITION START TESTS PASSED' as result;
+
