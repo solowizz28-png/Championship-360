@@ -1,8 +1,15 @@
+
 {
   "name": "championship-360",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "apps/web"
+  ],
   "scripts": {
-    "test": "node --test packages/rules/test/*.test.ts packages/worldgen/test/*.test.ts packages/competition/test/*.test.ts packages/development/test/*.test.ts"
+    "test": "node --test packages/rules/test/*.test.ts packages/worldgen/test/*.test.ts packages/competition/test/*.test.ts packages/development/test/*.test.ts",
+    "dev": "npm --workspace @c360/web run dev",
+    "build": "npm --workspace @c360/web run build",
+    "preview": "npm --workspace @c360/web run preview"
   }
 }
