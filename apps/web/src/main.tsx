@@ -413,13 +413,12 @@ function App() {
   });
 
   useEffect(() => {
-    const client = supabase;
-
-    if (!client) {
+    if (!supabase) {
       setCountriesLoading(false);
       return;
     }
 
+    const client = supabase as NonNullable<typeof supabase>;
     let active = true;
 
     async function loadCountries() {
