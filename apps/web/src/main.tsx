@@ -413,7 +413,9 @@ function App() {
   });
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+
+    if (!client) {
       setCountriesLoading(false);
       return;
     }
@@ -421,7 +423,7 @@ function App() {
     let active = true;
 
     async function loadCountries() {
-      const { data, error: countryError } = await supabase
+      const { data, error: countryError } = await client
         .from("countries")
         .select("code, name")
         .order("name", { ascending: true });
