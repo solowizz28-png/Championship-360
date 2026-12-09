@@ -1,5 +1,4 @@
 
-
 import { useEffect, useState } from "preact/hooks";
 import { render } from "preact";
 import type { Session } from "@supabase/supabase-js";
@@ -9,6 +8,7 @@ import { ManagerWorkspace } from "./manager-workspace";
 
 type Mode = "signin" | "signup" | "forgot" | "reset";
 type LayoutPreference = "auto" | "desktop" | "mobile";
+type Country = { code: string; name: string };
 
 const LAYOUT_STORAGE_KEY = "c360-layout-preference";
 
@@ -32,7 +32,7 @@ body {
   min-height: 100vh;
 }
 
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; }
 
 .auth-page {
@@ -196,7 +196,8 @@ button { cursor: pointer; }
   margin-bottom: 8px;
 }
 
-.auth-field input {
+.auth-field input,
+.auth-field select {
   width: 100%;
   height: 46px;
   border: 1px solid #d9dbd1;
@@ -208,17 +209,24 @@ button { cursor: pointer; }
   font-size: 12px;
 }
 
-.auth-field input:focus {
+.auth-field input:focus,
+.auth-field select:focus {
   border-color: ${C360_BRAND.colors.fieldOlive};
   box-shadow: 0 0 0 3px rgba(104,123,80,.12);
 }
 
 .auth-field input::placeholder { color: #a9aaa1; }
 
+.auth-field select:disabled {
+  color: #92958b;
+  cursor: wait;
+}
+
 .auth-field-hint {
   display: block;
   color: #92958b;
   font-size: 10px;
+  line-height: 1.6;
   margin-top: 6px;
 }
 
@@ -388,6 +396,10 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [countries, setCountries] = useState<Country[]>([]);
+  const [countriesLoading, setCountriesLoading] = useState(true);
+  const [selectedCountryCode, setSelectedCountryCode] = useState("NG");
+
   const [layoutPreference, setLayoutPreference] =
     useState<LayoutPreference>("auto");
   const [isNarrow, setIsNarrow] = useState(false);
@@ -399,6 +411,50 @@ function App() {
       return null;
     }
   });
+
+  useEffect(() => {
+    if (!supabase) {
+      setCountriesLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    async function loadCountries() {
+      const { data, error: countryError } = await supabase
+        .from("countries")
+        .select("code, name")
+        .order("name", { ascending: true });
+
+      if (!active) return;
+
+      if (countryError) {
+        setError(
+          "We couldn't load the available C360 countries. Please refresh and try again."
+        );
+        setCountries([]);
+      } else {
+        const available = (data ?? []) as Country[];
+        setCountries(available);
+
+        setSelectedCountryCode(current =>
+          available.some(country => country.code === current)
+            ? current
+            : available.find(country => country.code === "NG")?.code ??
+              available[0]?.code ??
+              ""
+        );
+      }
+
+      setCountriesLoading(false);
+    }
+
+    void loadCountries();
+
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
 
   useEffect(() => {
     try {
@@ -487,6 +543,21 @@ function App() {
       return;
     }
 
+    if (mode === "signup" && countries.length === 0) {
+      setError(
+        "No C360 football worlds are currently available for registration. Please refresh and try again."
+      );
+      return;
+    }
+
+    if (
+      mode === "signup" &&
+      !countries.some(country => country.code === selectedCountryCode)
+    ) {
+      setError("Please select an available country for your football world.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -495,7 +566,10 @@ function App() {
           email: email.trim(),
           password,
           options: {
-            data: { username: username.trim() },
+            data: {
+              username: username.trim(),
+              selected_country_code: selectedCountryCode
+            },
             emailRedirectTo: window.location.origin
           }
         });
@@ -697,27 +771,60 @@ function App() {
 
           <form onSubmit={handleSubmit}>
             {mode === "signup" && (
-              <div class="auth-field">
-                <label for="username">Manager username</label>
-                <input
-                  id="username"
-                  type="text"
-                  value={username}
-                  onInput={event =>
-                    setUsername(
-                      (event.currentTarget as HTMLInputElement).value
-                    )
-                  }
-                  placeholder="Choose your manager name"
-                  minLength={2}
-                  maxLength={30}
-                  autoComplete="username"
-                  required
-                />
-                <span class="auth-field-hint">
-                  2–30 characters. This is your public manager identity.
-                </span>
-              </div>
+              <>
+                <div class="auth-field">
+                  <label for="username">Manager username</label>
+                  <input
+                    id="username"
+                    type="text"
+                    value={username}
+                    onInput={event =>
+                      setUsername(
+                        (event.currentTarget as HTMLInputElement).value
+                      )
+                    }
+                    placeholder="Choose your manager name"
+                    minLength={2}
+                    maxLength={30}
+                    autoComplete="username"
+                    required
+                  />
+                  <span class="auth-field-hint">
+                    2–30 characters. This is your public manager identity.
+                  </span>
+                </div>
+
+                <div class="auth-field">
+                  <label for="country">Football world</label>
+                  <select
+                    id="country"
+                    value={selectedCountryCode}
+                    onChange={event =>
+                      setSelectedCountryCode(
+                        (event.currentTarget as HTMLSelectElement).value
+                      )
+                    }
+                    disabled={countriesLoading || countries.length === 0}
+                    required
+                  >
+                    {countriesLoading ? (
+                      <option value="">Loading available countries...</option>
+                    ) : countries.length === 0 ? (
+                      <option value="">No countries currently available</option>
+                    ) : (
+                      countries.map(country => (
+                        <option value={country.code} key={country.code}>
+                          {country.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <span class="auth-field-hint">
+                    Choose the country where your club will compete. Only
+                    configured C360 football worlds are listed.
+                  </span>
+                </div>
+              </>
             )}
 
             {mode !== "reset" && (
