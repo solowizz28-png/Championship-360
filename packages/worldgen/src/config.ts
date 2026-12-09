@@ -10,6 +10,14 @@ export const BLOOM_WINDOWS: Record<BloomProfile, readonly [number, number]> = {
   late: [23, 27],
 };
 
+// The four divisions of the C360 football pyramid.
+export const DIVISIONS = [
+  { tier: 1, name: 'Premier Division' },
+  { tier: 2, name: 'Championship Division' },
+  { tier: 3, name: 'Professional Division' },
+  { tier: 4, name: 'Amateur Division' },
+] as const;
+
 export type WorldConfig = {
   squadTemplate: ReadonlyArray<readonly [string, number]>;
   tierMeanSI: Record<number, number>;
@@ -30,8 +38,7 @@ export type WorldConfig = {
   foundedYearMax: number;
   namePatternWeights: ReadonlyArray<readonly ['cc' | 'uc' | 'cuc', number]>;
   nicknameChance: number;
-  // Cross-group given-name and surname combinations remain disabled
-  // until specific combinations have been culturally reviewed.
+  // Cross-group name combinations remain disabled pending cultural review.
   crossGroupChance: number;
 };
 
