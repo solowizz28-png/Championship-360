@@ -44,8 +44,8 @@ jobs:
         run: |
           for f in db/migrations/*.sql; do
             case "$(basename "$f")" in
-              012_supabase_auth_profiles.sql|013_manager_identity_and_club_renaming.sql)
-                echo "Skipping Supabase-only migration: $f"
+              012_supabase_auth_profiles.sql|013_manager_identity_and_club_renaming.sql|016_manager_country_selection.sql)
+                echo "Skipping Supabase-specific migration: $f"
                 continue
                 ;;
             esac
@@ -70,7 +70,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "create database world_seed"
           for f in db/migrations/*.sql; do
             case "$(basename "$f")" in
-              012_supabase_auth_profiles.sql|013_manager_identity_and_club_renaming.sql)
+              012_supabase_auth_profiles.sql|013_manager_identity_and_club_renaming.sql|016_manager_country_selection.sql)
                 continue
                 ;;
             esac
@@ -153,7 +153,7 @@ jobs:
         run: |
           for f in db/migrations/*.sql; do
             case "$(basename "$f")" in
-              012_supabase_auth_profiles.sql|013_manager_identity_and_club_renaming.sql)
+              012_supabase_auth_profiles.sql|013_manager_identity_and_club_renaming.sql|016_manager_country_selection.sql)
                 continue
                 ;;
             esac
@@ -165,8 +165,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f db/migrations/012_supabase_auth_profiles.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/013_manager_identity_and_club_renaming.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/016_manager_country_selection.sql
 
       - name: Test authentication, manager identity and club renaming
         run: |
           psql -v ON_ERROR_STOP=1 -f db/tests/supabase_auth_contract.sql
+
 
