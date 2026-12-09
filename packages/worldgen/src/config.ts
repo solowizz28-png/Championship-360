@@ -1,11 +1,9 @@
-// Starting parameters for world generation. All are placeholders to be tuned by
-// simulation. None of them is a confirmed game rule.
+// Starting parameters for world generation. Some values are placeholders
+// to be tuned by simulation.
 
 export type BloomProfile = 'early' | 'mid' | 'late';
 
-// Confirmed in the Master Product Brief, Part 6.4: the age windows of strongest
-// extraordinary development. They are stored for the development engine (Phase 4);
-// the generator only assigns the profile.
+// Confirmed in the Master Product Brief, Part 6.4.
 export const BLOOM_WINDOWS: Record<BloomProfile, readonly [number, number]> = {
   early: [15, 21],
   mid: [20, 25],
@@ -13,20 +11,15 @@ export const BLOOM_WINDOWS: Record<BloomProfile, readonly [number, number]> = {
 };
 
 export type WorldConfig = {
-  // How many players of each position a squad has (22 in total).
   squadTemplate: ReadonlyArray<readonly [string, number]>;
-  // Average Skill Index of a senior player by division tier.
   tierMeanSI: Record<number, number>;
   clubOffsetSD: number;
   playerSD: number;
-  // Senior squad ages.
   ageMean: number;
   ageSD: number;
   ageMin: number;
   ageMax: number;
-  // Skill Index adjustment by age: [highest age, adjustment].
   ageSIAdjust: ReadonlyArray<readonly [number, number]>;
-  // Potential gap above current Skill Index by age: [highest age, mean, sd].
   potentialGap: ReadonlyArray<readonly [number, number, number]>;
   bloomWeights: ReadonlyArray<readonly [BloomProfile, number]>;
   secondaryPositionChance: number;
@@ -35,10 +28,10 @@ export type WorldConfig = {
   stadiumWords: readonly string[];
   foundedYearMin: number;
   foundedYearMax: number;
-  // Name pattern weights: cultural+cultural, urban+cultural, cultural+urban middle+cultural.
   namePatternWeights: ReadonlyArray<readonly ['cc' | 'uc' | 'cuc', number]>;
   nicknameChance: number;
-  // Chance that the surname comes from a different group than the given name.
+  // Cross-group given-name and surname combinations remain disabled
+  // until specific combinations have been culturally reviewed.
   crossGroupChance: number;
 };
 
@@ -65,12 +58,5 @@ export const DEFAULT_CONFIG: WorldConfig = {
   foundedYearMax: 2015,
   namePatternWeights: [['cc', 35], ['uc', 40], ['cuc', 15]],
   nicknameChance: 0.12,
-  crossGroupChance: 0.1,
+  crossGroupChance: 0,
 };
-
-export const DIVISIONS = [
-  { tier: 1, name: 'Premier Division' },
-  { tier: 2, name: 'Championship Division' },
-  { tier: 3, name: 'Professional Division' },
-  { tier: 4, name: 'Amateur Division' },
-] as const;
