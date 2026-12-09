@@ -1,11 +1,12 @@
 
+
 export const C360_BRAND = {
   name: "Championship 360",
   descriptor: "The Football Institution",
   tagline: "YOUR CLUB. YOUR WORLD. YOUR LEGACY.",
 
   logo: {
-    horizontal: "/brand/championship360-primary-horizontal.svg",
+    horizontal: "/brand/championship360-primary-horizontal.PNG",
     emblem: "/brand/championship360-emblem.svg"
   },
 
