@@ -44,12 +44,12 @@ button { cursor: pointer; }
 }
 
 .auth-topbar {
-  min-height: 76px;
+  min-height: 88px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 12px 6%;
+  padding: 14px 6%;
   border-bottom: 1px solid #dedfd6;
   background: #fff;
 }
@@ -58,17 +58,17 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   min-width: 0;
+  text-decoration: none;
 }
 
 .auth-logo {
   display: block;
-  width: 230px;
-  max-height: 50px;
+  width: clamp(190px, 28vw, 285px);
+  max-width: 100%;
+  height: auto;
   object-fit: contain;
   object-position: left center;
 }
-
-.auth-emblem { display: none; width: 43px; height: 43px; object-fit: contain; }
 
 .auth-top-note {
   color: #777b70;
@@ -244,14 +244,14 @@ button { cursor: pointer; }
   min-height: 48px;
   border: 0;
   border-radius: 4px;
-  background: ${C360_BRAND.colors.fieldOlive};
+  background: ${C360_BRAND.colors.touchlineOrange};
   color: #fff;
   font-size: 12px;
   font-weight: 700;
   transition: background .15s ease;
 }
 
-.auth-primary-button:hover { background: #566843; }
+.auth-primary-button:hover { background: #c96127; }
 .auth-primary-button:disabled { opacity: .6; cursor: wait; }
 
 .auth-message {
@@ -330,10 +330,13 @@ button { cursor: pointer; }
 }
 
 @media (max-width: 560px) {
-  .auth-topbar { min-height: 65px; padding: 10px 18px; }
-  .auth-logo { display: none; }
-  .auth-emblem { display: block; }
-  .auth-top-note { font-size: 10px; }
+  .auth-topbar {
+    min-height: 72px;
+    padding: 12px 18px;
+    gap: 12px;
+  }
+  .auth-logo { width: min(220px, 55vw); }
+  .auth-top-note { font-size: 9px; max-width: 125px; }
   .auth-main { padding: 32px 18px 42px; }
   .auth-intro h1 { font-size: 37px; }
   .auth-card { padding: 25px 20px; }
@@ -351,8 +354,10 @@ button { cursor: pointer; }
 .auth-page.layout-desktop .auth-intro h1 {
   font-size: clamp(38px, 5vw, 62px);
 }
-.auth-page.layout-desktop .auth-logo { display: block; }
-.auth-page.layout-desktop .auth-emblem { display: none; }
+.auth-page.layout-desktop .auth-logo {
+  display: block;
+  width: 285px;
+}
 .auth-page.layout-desktop .auth-footer {
   flex-direction: row;
   align-items: center;
@@ -366,8 +371,7 @@ button { cursor: pointer; }
   gap: 30px;
 }
 .auth-page.layout-mobile .auth-intro h1 { font-size: 38px; }
-.auth-page.layout-mobile .auth-logo { display: none; }
-.auth-page.layout-mobile .auth-emblem { display: block; }
+.auth-page.layout-mobile .auth-logo { width: min(220px, 55vw); }
 .auth-page.layout-mobile .auth-footer {
   flex-direction: column;
   align-items: flex-start;
@@ -615,11 +619,6 @@ function App() {
             src={C360_BRAND.logo.horizontal}
             alt="Championship 360 — The Football Institution"
           />
-          <img
-            class="auth-emblem"
-            src={C360_BRAND.logo.emblem}
-            alt="Championship 360"
-          />
         </a>
         <div class="auth-top-note">
           A different kind of football management
@@ -852,11 +851,6 @@ function App() {
 }
 
 const root = document.getElementById("app");
-
-if (root) {
-  render(<App />, root);
-}
-
 
 if (root) {
   render(<App />, root);
