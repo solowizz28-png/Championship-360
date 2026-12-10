@@ -1,4 +1,5 @@
 
+
 name: Tests
 
 on:
@@ -40,6 +41,30 @@ jobs:
         with:
           node-version: 24
 
+      - name: Create minimal Supabase Auth test environment
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+
+          CREATE SCHEMA auth;
+
+          CREATE FUNCTION auth.uid()
+          RETURNS uuid
+          LANGUAGE sql
+          STABLE
+          AS $$
+            SELECT nullif(
+              current_setting('request.jwt.claim.sub', true),
+              ''
+            )::uuid;
+          $$;
+
+          GRANT USAGE ON SCHEMA auth TO anon, authenticated;
+          GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+          GRANT USAGE ON SCHEMA public TO anon, authenticated;
+          SQL
+
       - name: Apply standard PostgreSQL migrations
         run: |
           for f in db/migrations/*.sql; do
@@ -68,6 +93,26 @@ jobs:
       - name: Load a generated world into a fresh database and verify it
         run: |
           psql -v ON_ERROR_STOP=1 -c "create database world_seed"
+
+          psql -v ON_ERROR_STOP=1 -d world_seed <<'SQL'
+          CREATE SCHEMA auth;
+
+          CREATE FUNCTION auth.uid()
+          RETURNS uuid
+          LANGUAGE sql
+          STABLE
+          AS $$
+            SELECT nullif(
+              current_setting('request.jwt.claim.sub', true),
+              ''
+            )::uuid;
+          $$;
+
+          GRANT USAGE ON SCHEMA auth TO anon, authenticated;
+          GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+          GRANT USAGE ON SCHEMA public TO anon, authenticated;
+          SQL
+
           for f in db/migrations/*.sql; do
             case "$(basename "$f")" in
               012_supabase_auth_profiles.sql|013_manager_identity_and_club_renaming.sql|016_manager_country_selection.sql|017_manager_country_signup.sql)
@@ -76,6 +121,7 @@ jobs:
             esac
             psql -v ON_ERROR_STOP=1 -d world_seed -f "$f"
           done
+
           node scripts/export-world.ts test-world-1 > /tmp/world.sql
           psql -v ON_ERROR_STOP=1 -d world_seed -f /tmp/world.sql
           psql -v ON_ERROR_STOP=1 -d world_seed -f db/tests/world_seed.sql
@@ -110,8 +156,8 @@ jobs:
         options: >-
           --health-cmd pg_isready
           --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+          --timeout 5s
+          --retries 10
     env:
       PGHOST: localhost
       PGUSER: postgres
@@ -171,6 +217,3 @@ jobs:
       - name: Test authentication, manager identity and club renaming
         run: |
           psql -v ON_ERROR_STOP=1 -f db/tests/supabase_auth_contract.sql
-
-
-
