@@ -1,0 +1,83 @@
+
+name: Seed Nigeria Development World
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    name: Generate and seed Nigeria world
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Require development branch
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/development" ]; then
+            echo "This workflow may only run from development."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run project tests
+        run: npm test
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Check database secret
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "SUPABASE_DB_URL secret is missing."
+            exit 1
+          fi
+
+      - name: Generate Nigeria world SQL
+        run: |
+          node scripts/seed-nigeria-world.ts > /tmp/nigeria-world.sql
+          test -s /tmp/nigeria-world.sql
+          echo "Nigeria world SQL generated successfully."
+
+      - name: Load and verify Nigeria world
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "$SUPABASE_DB_URL" \
+            -X \
+            -v ON_ERROR_STOP=1 \
+            -f /tmp/nigeria-world.sql
+
+      - name: Print seed summary
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -c "
+            SELECT
+              (SELECT count(*) FROM public.localities WHERE country_code = 'NG') AS localities,
+              (SELECT count(*) FROM public.clubs WHERE country_code = 'NG') AS clubs,
+              (SELECT count(*) FROM public.players WHERE nationality = 'NG') AS players,
+              (SELECT count(*)
+               FROM public.financial_accounts fa
+               JOIN public.clubs c ON c.id = fa.club_id
+               WHERE c.country_code = 'NG') AS club_accounts,
+              (SELECT count(*)
+               FROM public.standings st
+               JOIN public.competition_seasons cs
+                 ON cs.id = st.competition_season_id
+               JOIN public.competitions c ON c.id = cs.competition_id
+               WHERE c.country_code = 'NG') AS standings_rows;
+          "
