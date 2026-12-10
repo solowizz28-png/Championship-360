@@ -2,10 +2,12 @@
 
 
 
+
 import { useEffect, useState } from "preact/hooks";
 import { C360_BRAND } from "./brand";
 import { getSupabaseClient } from "./lib/supabase";
 import { ManagerAllocationPanel } from "./manager-allocation-panel";
+import { ClubAccountBalance } from "./club-account-balance";
 
 type Section =
   | "Overview"
@@ -749,10 +751,10 @@ export function ManagerWorkspace({ email, onSignOut }: Props) {
         </a>
 
         <div class="c360-top-actions">
-          <div class="c360-balance" aria-live="polite">
-            <small>Club account balance</small>
-            <strong>{club ? "Balance unavailable" : "Not allocated"}</strong>
-          </div>
+          <ClubAccountBalance
+            clubId={club?.id ?? null}
+            clubLoading={clubLoading}
+          />
         </div>
       </header>
 
