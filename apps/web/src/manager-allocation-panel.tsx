@@ -1,5 +1,6 @@
 
 
+
 import { useState } from "preact/hooks";
 import { getSupabaseClient } from "./lib/supabase";
 
@@ -12,6 +13,13 @@ type AllocationResult = {
   tier?: number;
   groupNumber?: number;
   reason?: string;
+};
+
+type SupabaseErrorLike = {
+  message?: unknown;
+  code?: unknown;
+  details?: unknown;
+  hint?: unknown;
 };
 
 export function ManagerAllocationPanel({ hasClub }: Props) {
@@ -94,11 +102,31 @@ export function ManagerAllocationPanel({ hasClub }: Props) {
           );
       }
     } catch (caught) {
-      setError(
+      const errorLike = caught as SupabaseErrorLike;
+
+      const errorMessage =
         caught instanceof Error
           ? caught.message
-          : "Club allocation could not be completed."
-      );
+          : typeof errorLike?.message === "string"
+            ? errorLike.message
+            : "Club allocation could not be completed.";
+
+      const code =
+        typeof errorLike?.code === "string"
+          ? ` (code: ${errorLike.code})`
+          : "";
+
+      const details =
+        typeof errorLike?.details === "string"
+          ? ` Details: ${errorLike.details}`
+          : "";
+
+      const hint =
+        typeof errorLike?.hint === "string"
+          ? ` Hint: ${errorLike.hint}`
+          : "";
+
+      setError(errorMessage + code + details + hint);
     } finally {
       setLoading(false);
     }
@@ -201,4 +229,5 @@ export function ManagerAllocationPanel({ hasClub }: Props) {
     </section>
   );
 }
+
 
