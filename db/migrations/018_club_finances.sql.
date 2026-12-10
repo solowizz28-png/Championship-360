@@ -1,8 +1,13 @@
 
+-
 -- Migration 018: club financial accounts and balanced transaction ledger.
 --
--- Balances are derived from ledger postings. No opening funds are invented.
--- Every transaction must balance to zero across all its account postings.
+-- Balances are derived from ledger postings. No opening funds or currency
+-- are assumed. Amounts are whole-number units until the game currency
+-- is formally decided.
+--
+-- Convention: positive postings increase an account's balance;
+-- negative postings decrease it. Every journal must sum to zero.
 
 create table public.financial_accounts (
   id uuid primary key default gen_random_uuid(),
@@ -11,8 +16,6 @@ create table public.financial_accounts (
   club_id uuid references public.clubs (id),
   code text not null,
   name text not null,
-  currency_code text not null default 'NGN'
-    check (currency_code ~ '^[A-Z]{3}$'),
   created_at timestamptz not null default now(),
 
   check (
@@ -56,8 +59,8 @@ create index financial_postings_account_created
 create index financial_postings_transaction
   on public.financial_postings (transaction_id);
 
--- A transaction is valid only when its postings sum to zero.
--- Deferred checking allows all postings to be inserted in one transaction.
+-- Validate the complete journal at transaction commit.
+-- Checking the header as well prevents empty journals being committed.
 create function public.check_financial_transaction_balance()
 returns trigger
 language plpgsql
@@ -68,7 +71,11 @@ declare
   v_posting_count integer;
   v_total numeric;
 begin
-  v_transaction_id := coalesce(new.transaction_id, old.transaction_id);
+  if tg_table_name = 'financial_transactions' then
+    v_transaction_id := coalesce(new.id, old.id);
+  else
+    v_transaction_id := coalesce(new.transaction_id, old.transaction_id);
+  end if;
 
   select count(*), coalesce(sum(fp.amount), 0)
     into v_posting_count, v_total
@@ -85,12 +92,44 @@ begin
 end;
 $$;
 
-create constraint trigger financial_transaction_must_balance
+create constraint trigger financial_header_must_balance
+after insert or update
+on public.financial_transactions
+deferrable initially deferred
+for each row
+execute function public.check_financial_transaction_balance();
+
+create constraint trigger financial_postings_must_balance
 after insert or update or delete
 on public.financial_postings
 deferrable initially deferred
 for each row
 execute function public.check_financial_transaction_balance();
+
+-- Posted journals are append-only. Corrections must use a new
+-- reversing transaction rather than editing historical entries.
+create function public.reject_financial_history_mutation()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $$
+begin
+  raise exception
+    'Financial history cannot be edited or deleted. Record a reversing transaction instead.';
+end;
+$$;
+
+create trigger financial_transactions_append_only
+before update or delete
+on public.financial_transactions
+for each row
+execute function public.reject_financial_history_mutation();
+
+create trigger financial_postings_append_only
+before update or delete
+on public.financial_postings
+for each row
+execute function public.reject_financial_history_mutation();
 
 -- The balance is derived from the ledger, never manually edited.
 create view public.club_financial_balances
@@ -98,13 +137,12 @@ with (security_invoker = true)
 as
 select
   fa.club_id,
-  fa.currency_code,
   coalesce(sum(fp.amount), 0)::bigint as balance
 from public.financial_accounts fa
 left join public.financial_postings fp
   on fp.account_id = fa.id
 where fa.account_type = 'club'
-group by fa.club_id, fa.currency_code;
+group by fa.club_id;
 
 -- Managers may read financial records belonging to their currently
 -- controlled club. Browser roles cannot create or alter ledger entries.
@@ -178,14 +216,17 @@ grant select on public.club_financial_balances to authenticated;
 revoke all on function public.check_financial_transaction_balance()
   from public, anon, authenticated;
 
+revoke all on function public.reject_financial_history_mutation()
+  from public, anon, authenticated;
+
 comment on table public.financial_accounts is
   'Club and system financial accounts. Club accounts are created during world initialisation.';
 
 comment on table public.financial_transactions is
-  'Immutable transaction headers for the double-entry financial ledger.';
+  'Append-only transaction headers for the double-entry financial ledger.';
 
 comment on table public.financial_postings is
-  'Signed account postings. All postings for a transaction must sum to zero.';
+  'Append-only signed account postings. Each transaction must balance to zero.';
 
 comment on view public.club_financial_balances is
-  'Derived club account balances. No manually maintained balance is stored.';
+  'Derived club account balances. No manually maintained balance or currency assumption is stored.';
