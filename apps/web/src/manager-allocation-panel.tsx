@@ -1,4 +1,5 @@
 
+
 import { useState } from "preact/hooks";
 import { getSupabaseClient } from "./lib/supabase";
 
@@ -31,33 +32,16 @@ export function ManagerAllocationPanel({ hasClub }: Props) {
 
       if (authError) throw authError;
 
-      const user = authData.user;
-
-      if (!user) {
-        throw new Error("Your manager session has expired. Please sign in again.");
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("selected_country_code")
-        .eq("id", user.id)
-        .single();
-
-      if (profileError) throw profileError;
-
-      const countryCode = profile?.selected_country_code;
-
-      if (!countryCode) {
+      if (!authData.user) {
         throw new Error(
-          "Your manager profile has no selected football-world country. Please contact support."
+          "Your manager session has expired. Please sign in again."
         );
       }
 
       const { data, error: allocationError } = await supabase.rpc(
         "request_manager_allocation",
         {
-          p_request_id: crypto.randomUUID(),
-          p_country_code: countryCode
+          p_request_id: crypto.randomUUID()
         }
       );
 
@@ -217,3 +201,4 @@ export function ManagerAllocationPanel({ hasClub }: Props) {
     </section>
   );
 }
+
