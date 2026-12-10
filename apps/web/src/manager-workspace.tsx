@@ -1,8 +1,10 @@
 
 
+
 import { useEffect, useState } from "preact/hooks";
 import { C360_BRAND } from "./brand";
 import { getSupabaseClient } from "./lib/supabase";
+import { ManagerAllocationPanel } from "./manager-allocation-panel";
 
 type Section =
   | "Overview"
@@ -788,6 +790,10 @@ export function ManagerWorkspace({ email, onSignOut }: Props) {
                 : "Your club details will appear here when allocation is complete."}
             </div>
           </section>
+
+          <ManagerAllocationPanel
+            hasClub={clubLoading || Boolean(club)}
+          />
 
           {section === "Overview" ? (
             <>
