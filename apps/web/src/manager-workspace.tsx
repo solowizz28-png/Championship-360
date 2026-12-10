@@ -1,6 +1,7 @@
 
 
 
+
 import { useEffect, useState } from "preact/hooks";
 import { C360_BRAND } from "./brand";
 import { getSupabaseClient } from "./lib/supabase";
@@ -180,27 +181,6 @@ button { font: inherit; cursor: pointer; }
   margin-top: 4px;
   font-family: ${C360_BRAND.fonts.display};
   font-size: 17px;
-}
-
-.c360-account { display: flex; align-items: center; gap: 12px; }
-
-.c360-account-email {
-  max-width: 190px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: #73766d;
-}
-
-.c360-signout {
-  border: 1px solid #d9dbd1;
-  background: #fff;
-  border-radius: 5px;
-  padding: 9px 12px;
-  color: #42483d;
-  font-size: 11px;
-  font-weight: 700;
 }
 
 .c360-layout {
@@ -416,9 +396,9 @@ button { font: inherit; cursor: pointer; }
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
   margin-top: 35px;
-  padding: 18px 0 8px;
+  padding: 20px 0 8px;
   border-top: 1px solid #dedfd6;
   color: #92958b;
   font-size: 10px;
@@ -426,6 +406,37 @@ button { font: inherit; cursor: pointer; }
 
 .c360-footer-brand { line-height: 1.7; }
 .c360-footer-brand strong { color: #777b70; }
+
+.c360-footer-account {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.c360-footer-email {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #777b70;
+  font-size: 11px;
+}
+
+.c360-signout {
+  border: 1px solid #d9dbd1;
+  background: #fff;
+  border-radius: 5px;
+  padding: 9px 14px;
+  color: #42483d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.c360-signout:hover {
+  border-color: ${C360_BRAND.colors.touchlineOrange};
+  color: ${C360_BRAND.colors.touchlineOrange};
+}
 
 .c360-layout-switch {
   display: flex;
@@ -517,8 +528,6 @@ button { font: inherit; cursor: pointer; }
   }
 
   .c360-balance strong { font-size: 13px; }
-  .c360-account-email { display: none; }
-  .c360-signout { padding: 8px; font-size: 10px; }
   .c360-main { padding: 25px 15px 105px; }
   .c360-grid { grid-template-columns: 1fr; }
 
@@ -528,7 +537,20 @@ button { font: inherit; cursor: pointer; }
   }
 
   .c360-status { text-align: left; }
-  .c360-footer { align-items: flex-start; flex-direction: column; }
+
+  .c360-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .c360-footer-account {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .c360-footer-email {
+    max-width: min(220px, 60vw);
+  }
 }
 
 /* Forced desktop: keep the full desktop workspace even on a phone. */
@@ -731,17 +753,6 @@ export function ManagerWorkspace({ email, onSignOut }: Props) {
             <small>Club account balance</small>
             <strong>{club ? "Balance unavailable" : "Not allocated"}</strong>
           </div>
-
-          <div class="c360-account">
-            <span class="c360-account-email">{email}</span>
-            <button
-              class="c360-signout"
-              type="button"
-              onClick={onSignOut}
-            >
-              Sign out
-            </button>
-          </div>
         </div>
       </header>
 
@@ -938,6 +949,17 @@ export function ManagerWorkspace({ email, onSignOut }: Props) {
               {C360_BRAND.tagline}
             </div>
 
+            <div class="c360-footer-account">
+              <span class="c360-footer-email">{email}</span>
+              <button
+                class="c360-signout"
+                type="button"
+                onClick={onSignOut}
+              >
+                Sign out
+              </button>
+            </div>
+
             <div class="c360-layout-switch" aria-label="Website layout preference">
               <span class="c360-layout-switch-label">SITE LAYOUT</span>
 
@@ -1017,3 +1039,4 @@ export function ManagerWorkspace({ email, onSignOut }: Props) {
     </div>
   );
 }
+
